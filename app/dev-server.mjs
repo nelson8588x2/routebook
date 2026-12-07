@@ -15,4 +15,4 @@ createServer((request, response) => {
   if (statSync(file).isDirectory()) file = join(file, "index.html");
   response.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
   createReadStream(file).pipe(response);
-}).listen(port, "127.0.0.1", () => console.log(`Tokyo PWA: http://127.0.0.1:${port}`));
+}).listen(port, "127.0.0.1", () => console.log(`Routebook: http://127.0.0.1:${port}`));

@@ -1,7 +1,7 @@
 {
-  "name": "東京六日旅",
-  "short_name": "東京六日旅",
-  "description": "六天東京行程、交通導航與旅行清單",
+  "name": "Routebook",
+  "short_name": "Routebook",
+  "description": "每日行程、景點路線與旅行指南",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",

@@ -1,7 +1,8 @@
-const prefix = 'tokyo-planner-v1:';
+const prefix = 'routebook-v1:';
+const previousPrefix = 'tokyo-planner-v1:';
 const stateKeys = ['checklist','itinerary-overrides','checklist-items'];
 const recordKeys = new Set(['itinerary-overrides','checklist-items']);
-const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(prefix + key)) ?? fallback; } catch { return fallback; } };
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(prefix + key) ?? localStorage.getItem(previousPrefix + key)) ?? fallback; } catch { return fallback; } };
 export const shared = {
   session: read('session', null),
   values: { checklist: {}, 'itinerary-overrides': {}, 'checklist-items': {}, ...read('values', {}) },
@@ -61,7 +62,7 @@ export async function logout() {
   shared.session = null;
   shared.status = '尚未登入';
   save();
-  for (const key of await caches.keys()) if (key.startsWith('tokyo-planner-shell-')) await caches.delete(key);
+  for (const key of await caches.keys()) if (key.startsWith('routebook-shell-') || key.startsWith('tokyo-planner-shell-')) await caches.delete(key);
   location.reload();
 }
 export function updateShared(key, field, value) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "tokyo-planner-shell-v35";
+const CACHE_NAME = "routebook-shell-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -27,7 +27,7 @@ async function downloadShell() {
   const responses = await Promise.all(APP_SHELL.map(async path => {
     const response = await fetch(new URL(path, self.location.href), {credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});
     if (!response.ok) throw Error('離線資料下載失敗，請確認網路與登入狀態');
-    if (response.headers.get('Content-Type')?.includes('text/html') && response.headers.get('X-Tokyo-App')!=='1' && !['localhost','127.0.0.1'].includes(self.location.hostname)) throw Error('請重新登入後下載離線行程');
+    if (response.headers.get('Content-Type')?.includes('text/html') && response.headers.get('X-Routebook-App')!=='1' && !['localhost','127.0.0.1'].includes(self.location.hostname)) throw Error('請重新登入後下載離線行程');
     return [path,response];
   }));
   const cache = await caches.open(CACHE_NAME);
@@ -41,7 +41,7 @@ async function shellReady() {
 async function pruneOldCaches() {
   if(!await shellReady())return;
   const keys=await caches.keys();
-  await Promise.all(keys.filter(key=>key.startsWith('tokyo-planner-shell-')&&key!==CACHE_NAME).map(key=>caches.delete(key)));
+  await Promise.all(keys.filter(key=>(key.startsWith('routebook-shell-') || key.startsWith('tokyo-planner-shell-')) && key!==CACHE_NAME).map(key=>caches.delete(key)));
 }
 self.addEventListener("install", (event) => {
   // A failed pre-download must not strand the device on an older worker.
@@ -75,7 +75,7 @@ self.addEventListener("fetch", (event) => {
   if (new URL(event.request.url).pathname.startsWith('/api/')) return;
   event.respondWith(
     fetch(event.request,{signal:AbortSignal.timeout(5000)}).then((response) => {
-      if (response.ok && (response.headers.get('X-Tokyo-App') === '1' || ['localhost','127.0.0.1'].includes(self.location.hostname))) {
+      if (response.ok && (response.headers.get('X-Routebook-App') === '1' || ['localhost','127.0.0.1'].includes(self.location.hostname))) {
         const copy = response.clone();
         event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)));
       }

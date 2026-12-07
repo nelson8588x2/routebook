@@ -1,7 +1,7 @@
 export default {
   accountId: '00000000000000000000000000000000',
   worker: {
-    name: 'tokyo-trip-planner',
+    name: 'routebook',
     compatibilityDate: '2026-11-10',
     compatibilityFlags: ['nodejs_compat'],
     entrypoint: './backend/src/index.js',

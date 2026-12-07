@@ -79,7 +79,7 @@ const directionsUrl = ({ origin, destination, mode }) =>
 
 const placeLink = (stop) => stop.mapsUrl || mapsSearchUrl(stop.query);
 
-function header(title = "東京六日旅", subtitle = "示範行程") {
+function header(title = "Routebook", subtitle = "示範行程") {
   return `<header class="topbar">
     <div>
       <p class="eyebrow">${escapeHtml(subtitle)}</p>
@@ -94,7 +94,7 @@ function overview() {
     ${header()}
     <section class="hero-card">
       <div>
-        <span class="hero-kicker">TOKYO · 東京</span>
+        <span class="hero-kicker">東京示範行程</span>
         <h2>六天，慢慢走。</h2>
         <p>每天只看最重要的安排，交通與細節需要時再展開。</p>
       </div>
@@ -400,10 +400,10 @@ async function loadNearby(category) {
   finally { if (requestId === nearbyRequestId) { state.nearbyLoading = false; render(true); } }
 }
 
-const checklistKey = "tokyo-planner-checklist-v1";
+const checklistKey = "routebook-checklist-v1";
 const checkedItems = () => {
   let legacy = [];
-  try { legacy = JSON.parse(localStorage.getItem(checklistKey) || '[]'); } catch {}
+  try { legacy = JSON.parse(localStorage.getItem(checklistKey) ?? localStorage.getItem('tokyo-planner-checklist-v1') ?? '[]'); } catch {}
   const items = new Set(Array.isArray(legacy) ? legacy : []);
   for (const [id, checked] of Object.entries(shared.values.checklist)) checked ? items.add(id) : items.delete(id);
   return items;
@@ -477,7 +477,7 @@ function morePage() {
       <p class="feature-note">照片依原作者授權使用；僅縮小與版面顯示裁切。授權條款請見各來源頁。</p>
       <div>${photoCredits.map(([title, creator, license, url]) => `<a href="${url}" target="_blank" rel="noopener"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(creator)} · ${escapeHtml(license)}</span></a>`).join("")}</div>
     </details>` : ''}
-    <p class="feature-note"><a href="/privacy" target="_blank" rel="noopener">隱私政策</a> · <a href="/terms" target="_blank" rel="noopener">使用條款</a></p><section class="version-card"><span>東京六日旅</span><strong>手機測試版 0.8</strong><small>行程與清單登入後共用 · 地圖需網路</small></section>
+    <p class="feature-note"><a href="/privacy" target="_blank" rel="noopener">隱私政策</a> · <a href="/terms" target="_blank" rel="noopener">使用條款</a></p><section class="version-card"><span>Routebook</span><strong>手機測試版 0.8</strong><small>行程與清單登入後共用 · 地圖需網路</small></section>
   </main>`;
 }
 

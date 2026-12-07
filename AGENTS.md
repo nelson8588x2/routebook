@@ -1,4 +1,4 @@
-# Agent guide
+# Routebook agent guide
 
 Run commands from the repository root. Use Node.js 22.18 or newer. Start the local UI with `npm run dev`. Install build dependencies with `npm ci`. Run `npm test`, `npm run test:runtime`, and `npm run build` after changes.
 
