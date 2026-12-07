@@ -1,0 +1,22 @@
+{
+  "name": "tokyo-trip-planner",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node app/checklist-model.test.mjs && node app/itinerary-model.test.mjs && node app/nearby.test.mjs && node app/offline.test.mjs && node app/sync.test.mjs && node app/ui-state.test.mjs && node backend/test.mjs",
+    "test:runtime": "node scripts/runtime-test.mjs",
+    "build": "node --experimental-strip-types scripts/build-cloudflare.mjs",
+    "deploy:check": "npm run build && cf deploy --prebuilt --dry-run",
+    "dev": "node app/dev-server.mjs"
+  },
+  "devDependencies": {
+    "cf": "0.15.0",
+    "@cloudflare/config": "0.18.0",
+    "@cloudflare/build-output-utils": "0.8.0",
+    "miniflare": "5.20260923.0-alpha"
+  },
+  "license": "MIT"
+}

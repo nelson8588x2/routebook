@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {deriveProof} from '../app/auth.js';
+import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
+const mf = new Miniflare(convertV4MiniflareOptions({ modules:[{type:'ESModule',path:'backend/src/index.js'},{type:'ESModule',path:'backend/src/places.js'}], compatibilityDate:'2026-09-30', compatibilityFlags:['nodejs_compat'], d1Databases:['DB'], bindings:{ SETUP_KEY:'unit-test-only-key' } }));
+try {
+ const db=await mf.getD1Database('DB');
+ for(const file of ['0001_initial.sql','0002_login_attempts.sql','0003_places_usage.sql']){
+   const sql=await readFile('backend/migrations/'+file,'utf8');
+   await db.batch(sql.split(';').filter(s=>s.trim()).map(s=>db.prepare(s)));
+ }
+ const proofs=async pin=>{
+  const options=await (await mf.dispatchFetch('http://localhost/api/login-options')).json();
+  return Promise.all(options.users.map(async user=>({id:user.id,proof:await deriveProof(pin,user.salt,user.iterations)})));
+ };
+ const post=async(path,body,headers={})=>{
+  if(path==='/api/login')body={proofs:await proofs(body.pin)};
+  if(path==='/api/pin') { const salt='ffeeddccbbaa99887766554433221100'; body={salt,proof:await deriveProof(body.pin,salt),otherProofs:await proofs(body.pin)}; }
+  return mf.dispatchFetch('http://localhost'+path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
+ };
+ assert.equal((await mf.dispatchFetch('http://localhost/privacy')).status,200,'隱私政策須公開');
+ assert.equal((await mf.dispatchFetch('http://localhost/terms')).status,200,'使用條款須公開');
+ assert.equal((await mf.dispatchFetch('http://localhost/api/place-photo?name=places/a/photos/b')).status,401,'照片亦需登入');
+ assert.equal((await mf.dispatchFetch('http://localhost/data/itinerary.js')).status,401,'未登入不能下載行程');
+ const setup=await post('/api/setup',{users:[{name:'A',pin:'111111'},{name:'B',pin:'222222'}]},{'X-Setup-Key':'unit-test-only-key'});
+ assert.equal(setup.status,201,await setup.text());
+ const response=await post('/api/login',{pin:'111111'});
+ const session=await response.json();
+ assert.equal(response.status,200,JSON.stringify(session));
+ assert.match(response.headers.get('Set-Cookie'),/HttpOnly; Secure; SameSite=Strict/);
+ const cookieSession=await (await mf.dispatchFetch('http://localhost/api/session',{headers:{Cookie:response.headers.get('Set-Cookie').split(';')[0]}})).json();
+ assert.equal(cookieSession.user.id,session.user.id,'只有 Cookie 也能恢復目前使用者');
+ assert.ok(!cookieSession.token,'恢復端點不需暴露 HttpOnly token');
+ const secondResponse=await post('/api/login',{pin:'222222'});
+ const secondSession=await secondResponse.json();
+ assert.equal(secondResponse.status,200);
+ assert.notEqual(secondSession.user.id,session.user.id,'同行者使用自己的 PIN');
+ const secondHeaders={Authorization:'Bearer '+secondSession.token,'Content-Type':'application/json'};
+ const headers={Authorization:'Bearer '+session.token,'Content-Type':'application/json'};
+ assert.equal((await post('/api/nearby',{category:'restaurants',radius:500,latitude:35.71,longitude:139.77})).status,401);
+ assert.equal((await post('/api/nearby',{category:'restaurants',radius:500,latitude:35.71,longitude:139.77},headers)).status,503);
+ const {reserveUsage}=await import('../backend/src/places.js');
+ for(let i=0;i<3;i++) assert.equal(await reserveUsage(db,'test',3),true);
+ assert.equal(await reserveUsage(db,'test',3),false,'達到額度必須停止');
+ const write=version=>mf.dispatchFetch('http://localhost/api/state/checklist',{method:'PUT',headers,body:JSON.stringify({value:{ticket:true},version})});
+ assert.equal((await write(0)).status,200);
+ assert.equal((await write(0)).status,409,'舊版本不可覆寫');
+ assert.equal((await write(1)).status,200);
+ const secondRead=await (await mf.dispatchFetch('http://localhost/api/state/checklist',{headers:secondHeaders})).json();
+ assert.deepEqual(secondRead.value,{ticket:true},'同行者能看到相同清單');
+ const secondWrite=await mf.dispatchFetch('http://localhost/api/state/checklist',{method:'PUT',headers:secondHeaders,body:JSON.stringify({value:{...secondRead.value,companion:true},version:secondRead.version})});
+ assert.equal(secondWrite.status,200,'同行者同樣具有編輯權限');
+ assert.equal((await write(secondRead.version)).status,409,'過期手機版本不可覆蓋同行者修改');
+ const updatedRead=await (await mf.dispatchFetch('http://localhost/api/state/checklist',{headers})).json();
+ assert.equal(updatedRead.value.companion,true,'第一位旅人看得到同行者修改');
+ const customId='day-4:custom-12345678-1234-4234-8234-123456789012';
+ const edits={ 'day-4:0':{tip:'測試提醒'}, [customId]:{name:'測試咖啡店',query:'Tokyo cafe',deleted:false,transportMode:'walking'}, 'day-4:order':{ids:['day-4:0',customId,'day-4:1']} };
+ const writeItinerary=value=>mf.dispatchFetch('http://localhost/api/state/itinerary-overrides',{method:'PUT',headers,body:JSON.stringify({value,version:0})});
+ const itineraryResponse=await writeItinerary(edits);
+ assert.equal(itineraryResponse.status,200,await itineraryResponse.text());
+ const readItinerary=await (await mf.dispatchFetch('http://localhost/api/state/itinerary-overrides',{headers})).json();
+ assert.deepEqual(readItinerary.value,edits,'D1 應保存新增、交通模式與排序');
+ assert.equal((await writeItinerary({'day-4:order':{ids:['day-3:0']}})).status,400);
+ const listId='custom-11111111-1111-4111-8111-111111111111';
+ const metadata={[listId]:{groupId:'packing',label:'備用眼鏡',deleted:false}};
+ const writeItems=(value,version)=>mf.dispatchFetch('http://localhost/api/state/checklist-items',{method:'PUT',headers,body:JSON.stringify({value,version})});
+ assert.equal((await writeItems(metadata,0)).status,200);
+ const companionItems=await (await mf.dispatchFetch('http://localhost/api/state/checklist-items',{headers:secondHeaders})).json();
+ assert.deepEqual(companionItems.value,metadata,'同行者可以看到新增項目');
+ assert.equal((await writeItems({[listId]:{...metadata[listId],deleted:true}},companionItems.version)).status,200);
+ assert.equal((await writeItems({[listId]:{...metadata[listId],groupId:'unknown'}},2)).status,400);
+ const afterItems=await (await mf.dispatchFetch('http://localhost/api/state/itinerary-overrides',{headers})).json();
+ assert.deepEqual(afterItems.value,edits,'清單項目新增刪除不得改動已編輯行程');
+ const afterChecks=await (await mf.dispatchFetch('http://localhost/api/state/checklist',{headers})).json();
+ assert.deepEqual(afterChecks.value,updatedRead.value,'清單項目編輯不得重設勾選狀態');
+ const pinChange=await post('/api/pin',{pin:'333333'},headers);
+ assert.equal(pinChange.status,200);
+ const changedLogin=await post('/api/login',{pin:'333333'});
+ assert.equal(changedLogin.status,200,'更新 PIN 後可登入');
+ const cookie=response.headers.get('Set-Cookie').split(';')[0];
+ assert.equal((await post('/api/logout',{}, {Cookie:cookie})).status,200);
+ assert.equal((await mf.dispatchFetch('http://localhost/api/state/checklist',{headers})).status,401,'登出後舊 session 失效');
+ assert.equal((await post('/api/login',{pin:'000000'})).status,401);
+ for(let i=0;i<9;i++) await post('/api/login',{pin:'000000'});
+ assert.equal((await post('/api/login',{pin:'000000'})).status,429);
+ console.log('✓ Workers 實際執行：PIN 初始化、登入 Cookie、未登入保護、D1 版本衝突、登入頻率限制通過');
+} finally { await mf.dispose(); }
