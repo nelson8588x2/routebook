@@ -3,8 +3,17 @@ const previousPrefix = 'tokyo-planner-v1:';
 const stateKeys = ['checklist','itinerary-overrides','checklist-items'];
 const recordKeys = new Set(['itinerary-overrides','checklist-items']);
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(prefix + key) ?? localStorage.getItem(previousPrefix + key)) ?? fallback; } catch { return fallback; } };
+const storedSession = read('session', null);
+try {
+  // Keep the offline user label and remove any credential saved by older builds.
+  if (storedSession?.token) {
+    delete storedSession.token;
+    localStorage.setItem(prefix + 'session', JSON.stringify(storedSession));
+  }
+  localStorage.removeItem(previousPrefix + 'session');
+} catch {}
 export const shared = {
-  session: read('session', null),
+  session: storedSession,
   values: { checklist: {}, 'itinerary-overrides': {}, 'checklist-items': {}, ...read('values', {}) },
   pending: read('pending', {}),
   status: '尚未登入',
@@ -20,7 +29,7 @@ async function api(path, options = {}) {
   const response = await fetch('/api/' + path, {
     signal: AbortSignal.timeout(15000),
     ...options,
-    headers: { 'Content-Type': 'application/json', ...(shared.session?.token ? { Authorization: 'Bearer ' + shared.session.token } : {}), ...options.headers },
+    headers: { 'Content-Type': 'application/json', ...options.headers },
     cache: 'no-store',
   });
   if (!(response.headers.get('Content-Type') || '').includes('application/json')) throw Error('此預覽尚未連接同步服務');

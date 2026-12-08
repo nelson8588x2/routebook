@@ -67,7 +67,7 @@ const digestHex = async (value) => bytesToHex(new Uint8Array(await crypto.subtle
 const corsHeaders = (request, env) => {
   const origin = request.headers.get("Origin");
   return origin && origin === env.APP_ORIGIN
-    ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Setup-Key", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS", Vary: "Origin" }
+    ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Content-Type, X-Setup-Key", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS", Vary: "Origin" }
     : {};
 };
 
@@ -85,9 +85,7 @@ const readJson = async (request) => {
 };
 
 const authenticate = async (request, env) => {
-  const authorization = request.headers.get("Authorization") || "";
-  const cookieToken = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)tokyo_session=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : cookieToken;
+  const token = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)tokyo_session=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
   const tokenHash = await digestHex(token);
   return env.DB.prepare(
     "SELECT users.id, users.display_name FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ?1 AND sessions.expires_at > ?2 LIMIT 1"
@@ -140,12 +138,12 @@ async function login(request, env) {
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?1, ?2, ?3, ?4)")
     .bind(await digestHex(token), matched.id, now + SESSION_SECONDS, now).run();
-  const response = json(request, env, { token, user: { id: matched.id, name: matched.display_name }, expiresAt: now + SESSION_SECONDS });
+  const response = json(request, env, { user: { id: matched.id, name: matched.display_name }, expiresAt: now + SESSION_SECONDS });
   response.headers.set('Set-Cookie', `tokyo_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_SECONDS}`);
   return response;
 }
 
-const loginPage = `<!doctype html><html lang="zh-Hant"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f2eb"><link rel="apple-touch-icon" sizes="180x180" href="/icons/app-icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><title>Routebook・登入</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f2eb;color:#18231f;font:17px -apple-system,BlinkMacSystemFont,sans-serif;min-height:100dvh;display:grid;place-items:center;padding:24px}main{width:min(100%,380px)}small{color:#5b665e}h1{font-size:32px}p{line-height:1.6}form{background:white;padding:24px;border-radius:24px;margin-top:28px}label{display:grid;gap:12px}input,button{font:inherit;width:100%;padding:16px;border-radius:12px;margin-top:8px}input{border:1px solid #8d978e}button{border:0;background:#203e31;color:white;min-height:48px;margin-top:20px}#error{color:#9a283a;min-height:28px}</style><main><small>示範行程</small><h1>Routebook</h1><p>輸入你的 PIN，開啟兩人共用行程。</p><form><label>你的 PIN<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="current-password" required></label><button>開啟行程</button><p id="error" role="status"></p></form></main><script>document.querySelector('form').onsubmit=async function(e){e.preventDefault();const button=this.querySelector('button');button.disabled=true;try{const response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:new FormData(this).get('pin')})});const result=await response.json();if(!response.ok)throw Error(result.error);localStorage.setItem('routebook-v1:session',JSON.stringify(result));location.replace('/')}catch(error){document.querySelector('#error').textContent=error.message;button.disabled=false}};</script></html>`;
+const loginPage = `<!doctype html><html lang="zh-Hant"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f2eb"><link rel="apple-touch-icon" sizes="180x180" href="/icons/app-icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><title>Routebook・登入</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f2eb;color:#18231f;font:17px -apple-system,BlinkMacSystemFont,sans-serif;min-height:100dvh;display:grid;place-items:center;padding:24px}main{width:min(100%,380px)}small{color:#5b665e}h1{font-size:32px}p{line-height:1.6}form{background:white;padding:24px;border-radius:24px;margin-top:28px}label{display:grid;gap:12px}input,button{font:inherit;width:100%;padding:16px;border-radius:12px;margin-top:8px}input{border:1px solid #8d978e}button{border:0;background:#203e31;color:white;min-height:48px;margin-top:20px}#error{color:#9a283a;min-height:28px}</style><main><small>示範行程</small><h1>Routebook</h1><p>輸入你的 PIN，開啟兩人共用行程。</p><form><label>你的 PIN<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="current-password" required></label><button>開啟行程</button><p id="error" role="status"></p></form></main><script>document.querySelector('form').onsubmit=async function(e){e.preventDefault();const button=this.querySelector('button');button.disabled=true;try{const response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:new FormData(this).get('pin')})});const result=await response.json();if(!response.ok)throw Error(result.error);location.replace('/')}catch(error){document.querySelector('#error').textContent=error.message;button.disabled=false}};</script></html>`;
 
 async function getState(request, env, key) {
   const user = await authenticate(request, env);
@@ -181,7 +179,7 @@ async function handle(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/privacy' || url.pathname === '/terms') {
     const privacy = url.pathname === '/privacy';
-    return new Response(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${privacy?'隱私政策':'使用條款'}</title><body style="font:17px/1.8 sans-serif;max-width:680px;margin:40px auto;padding:20px"><h1>${privacy?'隱私政策':'使用條款'}</h1>${privacy?'<p>本 App 僅供兩位旅人共用行程。伺服器保存 PIN 驗證值、登入階段、行程修改及清單。PIN 不以明文儲存。</p><p>定位由你主動開啟，離開附近頁或切換背景會暫停。執行附近搜尋時，座標或景點名稱會經 Cloudflare 傳送給 Google Places。App 不保存 GPS 軌跡或 Google 店家資料；僅統計每月 API 請求次數。Cloudflare 可能依服務政策處理連線資訊。</p><p>行程與待同步修改會保存在裝置，以支援離線；共用手機使用完請登出。</p><p>Google 資料處理請參閱 <a href="https://policies.google.com/privacy">Google 隱私權政策</a>；基礎設施請參閱 <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare 隱私權政策</a>。</p>':'<p>本 App 提供私人旅行規劃與導航連結。行程時間為規劃資訊，實際班次、交通、價格與營業時間可能變動，請以當日業者公告為準。</p><p>Google Maps 功能適用 <a href="https://maps.google.com/help/terms_maps/">Google Maps／Google Earth 附加服務條款</a>。Google 店家資訊僅供查詢使用，請勿擷取或轉售。</p>'}<p>更新日期：2026-11-10</p><a href="/">回到 App</a></body></html>`,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+    return new Response(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${privacy?'隱私政策':'使用條款'}</title><body style="font:17px/1.8 sans-serif;max-width:680px;margin:40px auto;padding:20px"><h1>${privacy?'隱私政策':'使用條款'}</h1>${privacy?'<p>本 App 僅供兩位旅人共用行程。伺服器保存 PIN 驗證值、登入階段、行程修改及清單。PIN 不以明文儲存。</p><p>定位由你主動開啟，離開附近頁或切換背景會暫停。執行附近搜尋時，座標或景點名稱會經 Cloudflare 傳送給 Google Places。App 不保存 GPS 軌跡或 Google 店家資料；僅統計每月 API 請求次數。Cloudflare 可能依服務政策處理連線資訊。</p><p>行程與待同步修改會保存在裝置，以支援離線。使用共用裝置時，登出後仍可透過瀏覽器設定清除本站資料。清除前請先同步尚未上傳的修改。</p><p>Google 資料處理請參閱 <a href="https://policies.google.com/privacy">Google 隱私權政策</a>；基礎設施請參閱 <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare 隱私權政策</a>。</p>':'<p>本 App 提供私人旅行規劃與導航連結。行程時間為規劃資訊，實際班次、交通、價格與營業時間可能變動，請以當日業者公告為準。</p><p>Google Maps 功能適用 <a href="https://maps.google.com/help/terms_maps/">Google Maps／Google Earth 附加服務條款</a>。Google 店家資訊僅供查詢使用，請勿擷取或轉售。</p>'}<p>更新日期：2026-12-08</p><a href="/">回到 App</a></body></html>`,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
   }
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
   if (url.pathname === "/api/health" && request.method === "GET") return json(request, env, { ok: true, version: '0.6' });

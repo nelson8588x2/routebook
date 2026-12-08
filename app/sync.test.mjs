@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-const saved = new Map();
-globalThis.localStorage = { getItem: key => saved.get(key) || null, setItem: (key, value) => saved.set(key, value) };
+const saved = new Map([
+  ['tokyo-planner-v1:session', JSON.stringify({ token:'legacy-test-token', user:{ id:'offline-user', name:'旅人' } })],
+]);
+globalThis.localStorage = { getItem: key => saved.get(key) || null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) };
 globalThis.window = { dispatchEvent() {}, addEventListener() {} };
 globalThis.document = { hidden: true, addEventListener() {} };
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
@@ -8,7 +10,9 @@ const interval = globalThis.setInterval;
 globalThis.setInterval = () => 0;
 const { shared, synchronize, resolveSyncConflict, restoreSession } = await import('./sync.js');
 globalThis.setInterval = interval;
-shared.session = { token: 'unit-test-token' };
+assert.equal(shared.session.user.id,'offline-user');
+assert.equal(saved.has('tokyo-planner-v1:session'),false);
+assert.ok(!Object.hasOwn(JSON.parse(saved.get('routebook-v1:session')),'token'));
 shared.pending.checklist = { mine: { id: 'op-1', value: true } };
 let remote = { theirs: true };
 let conflict = true;
@@ -63,7 +67,7 @@ globalThis.fetch=async()=>Response.json({error:'請登入'},{status:401});
 await restoreSession();
 assert.equal(shared.session,null,'未登入 Cookie 不可建立假登入狀態');
 
-shared.session={token:'timeout-test'};
+shared.session={user:{id:'timeout-test'}};
 shared.pending.checklist={pending:{id:'timeout-operation',value:true}};
 globalThis.fetch=async()=>{throw new DOMException('request timed out','TimeoutError');};
 await synchronize();
@@ -71,7 +75,7 @@ assert.equal(shared.status,'暫時無法連線・修改已保留');
 assert.equal(shared.pending.checklist.pending.value,true,'逾時不可丟失修改');
 assert.equal(shared.busy,false,'逾時後必須能重新同步');
 
-shared.pending={};shared.values['checklist-items']={};shared.session={token:'metadata-test'};
+shared.pending={};shared.values['checklist-items']={};shared.session={user:{id:'metadata-test'}};
 const listItem='custom-11111111-1111-4111-8111-111111111111';
 shared.pending['checklist-items']={[listItem]:{id:'list-edit',value:{label:'我的名稱'},base:{label:'原名稱',groupId:'packing',deleted:false}}};
 let listRemote={[listItem]:{label:'原名稱',groupId:'packing',deleted:true}};
@@ -85,18 +89,17 @@ assert.equal(listRemote[listItem].label,'我的名稱');
 assert.equal(listRemote[listItem].deleted,true,'改名與同行者移除可以合併，不可復活項目');
 assert.equal(Object.keys(shared.pending['checklist-items']).length,0);
 
-shared.session={token:'name-refresh-token',expiresAt:12345,user:{id:'traveler-1',name:'旅人一'}};
+shared.session={expiresAt:12345,user:{id:'traveler-1',name:'旅人一'}};
 shared.pending={checklist:{mine:{id:'unsent-check',value:true}}};
 shared.values['itinerary-overrides']={'day-1:0':{tip:'保留行程備註'}};
 const preservedValues=JSON.stringify(shared.values),preservedPending=JSON.stringify(shared.pending);
 globalThis.fetch=async(url,options)=>{
  assert.ok(url.endsWith('/session'));
- assert.equal(options.headers.Authorization,'Bearer name-refresh-token');
+ assert.equal(options.headers.Authorization,undefined);
  return Response.json({user:{id:'traveler-1',name:'示範旅人甲'}});
 };
 await restoreSession();
 assert.equal(shared.session.user.name,'示範旅人甲','已登入手機能取得新姓名');
-assert.equal(shared.session.token,'name-refresh-token','更新姓名不丟失登入憑證');
 assert.equal(shared.session.expiresAt,12345);
 assert.equal(JSON.stringify(shared.values),preservedValues,'更新姓名不改動行程或清單');
 assert.equal(JSON.stringify(shared.pending),preservedPending,'更新姓名保留離線待同步修改');
@@ -113,9 +116,9 @@ shared.session=null;
 finishRefresh(Response.json({user:{id:'traveler-1',name:'示範旅人甲'}}));
 await refreshing;
 assert.equal(shared.session,null,'更新中的舊回應不能復活已登出的帳號');
-shared.session={token:'expired-token',user:{id:'traveler-2',name:'旅人二'}};
+shared.session={user:{id:'traveler-2',name:'旅人二'}};
 globalThis.fetch=async()=>Response.json({error:'請重新登入'},{status:401});
 await restoreSession();
 assert.equal(shared.session,null,'過期登入交由正常登入流程處理');
 assert.equal(JSON.stringify(shared.pending),preservedPending);
-console.log('✓ 姓名更新、登入憑證保留、不重畫與登出競態測試通過');
+console.log('✓ 姓名更新、舊憑證清除、不重畫與登出競態測試通過');

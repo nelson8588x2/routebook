@@ -115,7 +115,7 @@ function overview() {
     <aside class="hotel-card">
       <div class="hotel-icon">${icon("home")}</div>
       <div><span>每日集合點</span><strong>${escapeHtml(hotel.name)}</strong><small>${escapeHtml(hotel.nameJa)}</small></div>
-      <a href="${mapsSearchUrl(hotel.query)}" target="_blank" rel="noopener" aria-label="在 Google Maps 開啟集合點">${icon("map")}</a>
+      <a href="${mapsSearchUrl(hotel.query)}" target="_blank" rel="noopener noreferrer" aria-label="在 Google Maps 開啟集合點">${icon("map")}</a>
     </aside>
   </main>`;
 }
@@ -129,7 +129,7 @@ function transportCard(transport) {
     </summary>
     <div class="transport-detail">
       <p>${transport.changed ? '行程已調整，這段交通與所需時間請重新確認。' : 'Google Maps 會依當日班次建議路線，可能與上方預計搭乘的路線不同。'}</p>
-      <a class="primary-button" href="${directionsUrl(transport)}" target="_blank" rel="noopener">${icon("map")} 開啟這段路線</a>
+      <a class="primary-button" href="${directionsUrl(transport)}" target="_blank" rel="noopener noreferrer">${icon("map")} 開啟這段路線</a>
     </div>
   </details>`;
 }
@@ -171,7 +171,7 @@ function dayView(day) {
               ${icon("chevron")}
             </button>` : ""}
             <div class="stop-actions">
-              <a class="map-link" href="${placeLink(stop)}" target="_blank" rel="noopener">${icon("map")} 地圖</a>
+              <a class="map-link" href="${placeLink(stop)}" target="_blank" rel="noopener noreferrer">${icon("map")} 地圖</a>
               <button class="map-link nearby-link" data-nearby-point="${escapeHtml(stop.query)}" data-nearby-day="${day.id}">${icon("locate")} 看附近</button>
             </div>
             ${state.managing ? `<div class="manage-actions" aria-label="調整 ${escapeHtml(stop.name)}">
@@ -185,7 +185,7 @@ function dayView(day) {
       }).join("")}
     </section>
     ${day.removed.length ? `<details class="credits-card"><summary>已移除（${day.removed.length}）</summary><div>${day.removed.map(stop => `<div class="restore-row"><span>${escapeHtml(stop.name)}</span><button data-restore-stop="${stop.id}">復原</button></div>`).join('')}</div></details>` : ''}
-    ${day.day < 6 ? `<a class="return-hotel" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(hotel.query)}&travelmode=transit" target="_blank" rel="noopener">${icon("home")} 從目前位置返回集合點</a>` : ""}
+    ${day.day < 6 ? `<a class="return-hotel" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(hotel.query)}&travelmode=transit" target="_blank" rel="noopener noreferrer">${icon("home")} 從目前位置返回集合點</a>` : ""}
   </main>`;
 }
 
@@ -198,8 +198,8 @@ async function loadPlaceLocation(button) {
     const p=await response.json();if(!response.ok)throw Error(p.error||'暫時無法載入');
     if(!Number.isFinite(p.latitude)||!Number.isFinite(p.longitude))throw Error('地點座標無效');
     const coordinate=`${p.latitude},${p.longitude}`;
-    result.innerHTML=`<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.address)}</p><iframe title="${escapeHtml(p.name)}的位置" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(coordinate)}&amp;z=16&amp;output=embed"></iframe><a class="primary-button" href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(coordinate)}&amp;travelmode=walking" target="_blank" rel="noopener">步行導航到這裡</a><details><summary>座標與地點確認</summary><p>${escapeHtml(coordinate)}</p><a href="${safeUrl(p.mapsUrl)}" target="_blank" rel="noopener">在 Google Maps 確認地點</a><p class="feature-note">Google 地點定位不一定是入口；請配合上方入口指引。</p></details>${p.photo?`<details><summary>現場照片 · 協助認地標</summary><p class="feature-note">Google 店家照片可能包含室內與商品，請核對外觀；不是即時影像。</p><button class="secondary-button" data-wayfinding-photo>載入照片</button><div class="wayfinding-photo"></div></details>`:''}<p class="feature-note">Google Maps</p>`;
-    if(p.photo){result.querySelector('[data-wayfinding-photo]').onclick=event=>{event.target.disabled=true;result.querySelector('.wayfinding-photo').innerHTML=`<img alt="${escapeHtml(p.name)}的 Google 地點照片" src="/api/place-photo?name=${encodeURIComponent(p.photo.name)}" loading="lazy"><p>${(p.photo.authorAttributions||[]).map(a=>`<a href="${safeUrl(a.uri)}" target="_blank" rel="noopener">${escapeHtml(a.displayName||'照片作者')}</a>`).join('、')}</p>`;};}
+    result.innerHTML=`<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.address)}</p><iframe title="${escapeHtml(p.name)}的位置" loading="lazy" referrerpolicy="no-referrer" src="https://maps.google.com/maps?q=${encodeURIComponent(coordinate)}&amp;z=16&amp;output=embed"></iframe><a class="primary-button" href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(coordinate)}&amp;travelmode=walking" target="_blank" rel="noopener noreferrer">步行導航到這裡</a><details><summary>座標與地點確認</summary><p>${escapeHtml(coordinate)}</p><a href="${safeUrl(p.mapsUrl)}" target="_blank" rel="noopener noreferrer">在 Google Maps 確認地點</a><p class="feature-note">Google 地點定位不一定是入口；請配合上方入口指引。</p></details>${p.photo?`<details><summary>現場照片 · 協助認地標</summary><p class="feature-note">Google 店家照片可能包含室內與商品，請核對外觀；不是即時影像。</p><button class="secondary-button" data-wayfinding-photo>載入照片</button><div class="wayfinding-photo"></div></details>`:''}<p class="feature-note">Google Maps</p>`;
+    if(p.photo){result.querySelector('[data-wayfinding-photo]').onclick=event=>{event.target.disabled=true;result.querySelector('.wayfinding-photo').innerHTML=`<img alt="${escapeHtml(p.name)}的 Google 地點照片" src="/api/place-photo?name=${encodeURIComponent(p.photo.name)}" loading="lazy"><p>${(p.photo.authorAttributions||[]).map(a=>`<a href="${safeUrl(a.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.displayName||'照片作者')}</a>`).join('、')}</p>`;};}
   }catch(error){result.textContent=error.message||'請連上網路後重試';}
   finally{host.querySelectorAll('[data-locate-place]').forEach(b=>b.disabled=false);}
 }
@@ -212,7 +212,7 @@ function guidePhotoView(node) {
   const photo = cached?.place?.photo;
   const url = node.photo || (photo ? '/api/place-photo?name='+encodeURIComponent(photo.name) : '');
   if (!url) return cached?.failed ? '<p>照片暫時無法載入，可從下方地圖查看。</p><button class="map-link" data-guide-photo-retry>重試照片</button>' : '<p class="feature-note">正在載入地點照片…</p>';
-  const credit = node.photo ? `${escapeHtml(node.photoLabel||'官方介紹照片')} · <a href="${escapeHtml(safeUrl(node.source))}" target="_blank" rel="noopener">來源</a>` : `Google Maps · ${(photo.authorAttributions||[]).map(a=>`<a href="${escapeHtml(safeUrl(a.uri))}" target="_blank" rel="noopener">${escapeHtml(a.displayName||'照片作者')}</a>`).join('、')}`;
+  const credit = node.photo ? `${escapeHtml(node.photoLabel||'官方介紹照片')} · <a href="${escapeHtml(safeUrl(node.source))}" target="_blank" rel="noopener noreferrer">來源</a>` : `Google Maps · ${(photo.authorAttributions||[]).map(a=>`<a href="${escapeHtml(safeUrl(a.uri))}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.displayName||'照片作者')}</a>`).join('、')}`;
   return `<figure><img src="${escapeHtml(url)}" alt="${escapeHtml(node.name)}照片" loading="lazy"><figcaption>${credit}</figcaption></figure>`;
 }
 async function loadCurrentGuidePhoto() {
@@ -263,15 +263,15 @@ function guideNodeView(day,guide,node) {
   const notes=stop?guidePersonalNotes(day,stop):[];
   const shopping=children.filter(n=>!isGuideFood(n)),food=children.filter(isGuideFood);
   const list=nodes=>`<div class="guide-list">${nodes.map(n=>guideRow(n.id)).join('')}</div>`;
-  const links=(items)=>items.map(link=>`<a class="map-link" href="${escapeHtml(safeUrl(link.url))}" target="_blank" rel="noopener">${escapeHtml(link.label)}</a>`).join('');
+  const links=(items)=>items.map(link=>`<a class="map-link" href="${escapeHtml(safeUrl(link.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)}</a>`).join('');
   return `<main class="page place-page guide-place tone-${day.tone}"><header class="day-header"><button class="icon-button" ${entry?'data-detail-back':'data-guide-back'} aria-label="${entry?`返回 Day ${day.day} 行程`:'返回上一頁'}">${icon('back')}</button><div><p>${stop?`DAY ${day.day} · ${escapeHtml(stop.time)}`:`${escapeHtml(guide.title)} · ${escapeHtml(guideTypeName(node))}`}</p><h1>${escapeHtml(node.name)}</h1></div></header>
   ${parent?`<button class="guide-parent" data-guide-node="${parent.id}">${escapeHtml(parent.name)} · ${escapeHtml(node.floor||'館內')} · ${parent.type==='museum'?'看展館資訊':'看商場資訊'}</button>`:node.location?`<p class="guide-location">${escapeHtml(node.location)}</p>`:''}
   ${notes.length?`<aside class="detail-section guide-personal"><strong>你的行程備註</strong>${notes.map(n=>`<p>${escapeHtml(n)}</p>`).join('')}</aside>`:''}
   <div class="guide-photo-slot" data-guide-photo="${node.id}">${guidePhotoView(node)}</div>
-  <section class="detail-section"><h2>${isGuideFood(node)?'招牌與選擇':node.type==='museum'?'參觀重點':'逛什麼'}</h2>${node.pick?`<p>${escapeHtml(node.pick)}</p>`:''}${node.highlights?.length?`<ul>${node.highlights.map(text=>`<li>${escapeHtml(text)}</li>`).join('')}</ul>`:''}${node.hours?`<p><strong>營業時間</strong> ${escapeHtml(node.hours)}</p>`:''}${node.budget?`<p><strong>每人預算</strong> ${escapeHtml(node.budget)}</p>`:''}<p>${escapeHtml(node.info||'依現場公告與導航確認位置。')}</p><a class="primary-button" href="${mapsSearchUrl(node.query)}" target="_blank" rel="noopener">地圖與導航</a>${node.from?`<a class="secondary-button" href="${escapeHtml(directionsUrl({origin:node.from,destination:node.query,mode:'walking'}))}" target="_blank" rel="noopener">從前一地點步行前往</a>`:''}</section>
+  <section class="detail-section"><h2>${isGuideFood(node)?'招牌與選擇':node.type==='museum'?'參觀重點':'逛什麼'}</h2>${node.pick?`<p>${escapeHtml(node.pick)}</p>`:''}${node.highlights?.length?`<ul>${node.highlights.map(text=>`<li>${escapeHtml(text)}</li>`).join('')}</ul>`:''}${node.hours?`<p><strong>營業時間</strong> ${escapeHtml(node.hours)}</p>`:''}${node.budget?`<p><strong>每人預算</strong> ${escapeHtml(node.budget)}</p>`:''}<p>${escapeHtml(node.info||'依現場公告與導航確認位置。')}</p><a class="primary-button" href="${mapsSearchUrl(node.query)}" target="_blank" rel="noopener noreferrer">地圖與導航</a>${node.from?`<a class="secondary-button" href="${escapeHtml(directionsUrl({origin:node.from,destination:node.query,mode:'walking'}))}" target="_blank" rel="noopener noreferrer">從前一地點步行前往</a>`:''}</section>
   ${children.length?`<section class="detail-section guide-members"><h2>館內重點</h2>${shopping.length?'<h3>購物</h3>'+list(shopping):''}${food.length?'<h3>吃喝</h3>'+list(food):''}</section>`:''}
-  ${node.products?.length?`<section class="detail-section"><h2>${escapeHtml(node.productsTitle||'這次的購物目標')}</h2>${node.products.map(product=>`<article class="guide-product"><h3>${escapeHtml(product.name)}</h3><img src="${escapeHtml(safeUrl(product.photo))}" alt="${escapeHtml(product.name)}官方照片" loading="lazy"><p class="feature-note">官方商品照片 · <a href="${escapeHtml(safeUrl(product.source))}" target="_blank" rel="noopener">來源</a></p><p>${escapeHtml(product.pick)}</p><p>${escapeHtml(product.info)}</p><div class="walk-links"><a class="map-link" href="${escapeHtml(safeUrl(product.source))}" target="_blank" rel="noopener">商品資料</a>${links(product.links||[])}</div></article>`).join('')}</section>`:''}
-  <section class="detail-section"><div class="walk-links"><a class="map-link" href="${escapeHtml(safeUrl(node.source))}" target="_blank" rel="noopener">店家資料與公告</a>${links(node.links||[])}</div></section>
+  ${node.products?.length?`<section class="detail-section"><h2>${escapeHtml(node.productsTitle||'這次的購物目標')}</h2>${node.products.map(product=>`<article class="guide-product"><h3>${escapeHtml(product.name)}</h3><img src="${escapeHtml(safeUrl(product.photo))}" alt="${escapeHtml(product.name)}官方照片" loading="lazy"><p class="feature-note">官方商品照片 · <a href="${escapeHtml(safeUrl(product.source))}" target="_blank" rel="noopener noreferrer">來源</a></p><p>${escapeHtml(product.pick)}</p><p>${escapeHtml(product.info)}</p><div class="walk-links"><a class="map-link" href="${escapeHtml(safeUrl(product.source))}" target="_blank" rel="noopener noreferrer">商品資料</a>${links(product.links||[])}</div></article>`).join('')}</section>`:''}
+  <section class="detail-section"><div class="walk-links"><a class="map-link" href="${escapeHtml(safeUrl(node.source))}" target="_blank" rel="noopener noreferrer">店家資料與公告</a>${links(node.links||[])}</div></section>
   <section class="guide-discover">${guideNearbyButton(node,day)}</section></main>`;
 }
 app.addEventListener('toggle',async event=>{
@@ -281,7 +281,7 @@ app.addEventListener('toggle',async event=>{
   try{
     const response=await fetch('/api/place-location',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:card.dataset.walkQuery}),signal:AbortSignal.timeout(15000)});
     const place=await response.json();if(!response.ok||!place.photo)throw Error();
-    slot.innerHTML=`<figure><img src="/api/place-photo?name=${encodeURIComponent(place.photo.name)}" alt="${escapeHtml(place.name)}店家照片" loading="lazy"><figcaption>Google Maps · ${(place.photo.authorAttributions||[]).map(a=>`<a href="${safeUrl(a.uri)}" target="_blank" rel="noopener">${escapeHtml(a.displayName||'照片作者')}</a>`).join('、')}</figcaption></figure>`;
+    slot.innerHTML=`<figure><img src="/api/place-photo?name=${encodeURIComponent(place.photo.name)}" alt="${escapeHtml(place.name)}店家照片" loading="lazy"><figcaption>Google Maps · ${(place.photo.authorAttributions||[]).map(a=>`<a href="${safeUrl(a.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.displayName||'照片作者')}</a>`).join('、')}</figcaption></figure>`;
     slot.querySelector('img').onerror=()=>{slot.innerHTML='<p>照片暫時無法顯示，請點「地圖與照片」查看。</p>';};
   }catch{slot.innerHTML='<p>照片需連線或已達查詢額度，請點「地圖與照片」查看。</p>';}
 },true);
@@ -290,7 +290,7 @@ function curatedView(query,context) {
   if(context===undefined){const day=days.find(d=>d.id===state.selectedDay);context=recommendationContext(day,day?.stops.find(s=>s.id===state.selectedStop));}
   const group=recommendationsFor(query,context);if(!group)return '';
   const walking=destination=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(query)}&destination=${encodeURIComponent(destination)}&travelmode=walking`;
-  return `<details class="curated-section recommendation-list" data-details-key="recommendations:${escapeHtml(query)}"><summary>附近吃喝與店家 · ${group.items.length?`${group.items.length} 個時段合適選項`:'此時段無合適選項'}</summary><div>${group.contextLabel?`<p class="feature-note">${escapeHtml(group.contextLabel)} · 日本時間</p>`:''}${group.contextNote?`<p class="feature-note">${escapeHtml(group.contextNote)}</p>`:''}${group.items.length?`<p class="feature-note">${escapeHtml(group.note)}</p>`:'<p>目前沒有查到能配合這段行程、並留足步行與停留時間的推薦。時間不明時也不列出，避免白跑。</p>'}${group.items.map(place=>`<details class="walk-zone" data-walk-query="${escapeHtml(place.query)}"><summary><strong>${escapeHtml(place.name)}</strong><small>${place.kind==='food'?`食べログ ${place.rating.toFixed(2)} · `:'商品店 · '}${escapeHtml(place.pick)}</small></summary><div><p><strong>建議到店</strong> ${escapeHtml(place.available)}</p><p><strong>當日營業</strong> ${escapeHtml(place.hours)}</p>${place.budget?`<p><strong>每人預算</strong> ${escapeHtml(place.budget)}</p><p class="feature-note">食べログ用餐回報區間，非精確平均或固定套餐價。</p>`:''}${place.hoursNote?`<p class="feature-note">${escapeHtml(place.hoursNote)}</p>`:''}<div class="walk-photo-slot"><p>正在載入店家照片…</p></div><div class="walk-links"><a class="map-link" href="${escapeHtml(walking(place.query))}" target="_blank" rel="noopener">從本點步行前往</a><a class="map-link" href="${safeUrl(place.hoursSource)}" target="_blank" rel="noopener">營業資料${place.kind==='food'?'與預算來源':''}</a></div></div></details>`).join('')}<p class="feature-note">已按行程時段、例行營業與查得公告篩選，並預留步行、停留及點餐時間；非即時營業狀態，臨休、排隊與售完仍以現場為準。請參照來源。</p></div></details>`;
+  return `<details class="curated-section recommendation-list" data-details-key="recommendations:${escapeHtml(query)}"><summary>附近吃喝與店家 · ${group.items.length?`${group.items.length} 個時段合適選項`:'此時段無合適選項'}</summary><div>${group.contextLabel?`<p class="feature-note">${escapeHtml(group.contextLabel)} · 日本時間</p>`:''}${group.contextNote?`<p class="feature-note">${escapeHtml(group.contextNote)}</p>`:''}${group.items.length?`<p class="feature-note">${escapeHtml(group.note)}</p>`:'<p>目前沒有查到能配合這段行程、並留足步行與停留時間的推薦。時間不明時也不列出，避免白跑。</p>'}${group.items.map(place=>`<details class="walk-zone" data-walk-query="${escapeHtml(place.query)}"><summary><strong>${escapeHtml(place.name)}</strong><small>${place.kind==='food'?`食べログ ${place.rating.toFixed(2)} · `:'商品店 · '}${escapeHtml(place.pick)}</small></summary><div><p><strong>建議到店</strong> ${escapeHtml(place.available)}</p><p><strong>當日營業</strong> ${escapeHtml(place.hours)}</p>${place.budget?`<p><strong>每人預算</strong> ${escapeHtml(place.budget)}</p><p class="feature-note">食べログ用餐回報區間，非精確平均或固定套餐價。</p>`:''}${place.hoursNote?`<p class="feature-note">${escapeHtml(place.hoursNote)}</p>`:''}<div class="walk-photo-slot"><p>正在載入店家照片…</p></div><div class="walk-links"><a class="map-link" href="${escapeHtml(walking(place.query))}" target="_blank" rel="noopener noreferrer">從本點步行前往</a><a class="map-link" href="${safeUrl(place.hoursSource)}" target="_blank" rel="noopener noreferrer">營業資料${place.kind==='food'?'與預算來源':''}</a></div></div></details>`).join('')}<p class="feature-note">已按行程時段、例行營業與查得公告篩選，並預留步行、停留及點餐時間；非即時營業狀態，臨休、排隊與售完仍以現場為準。請參照來源。</p></div></details>`;
 }
 function placeDetailView(day, stop, detail) {
   const guide=guideForStop(day,stop);
@@ -307,10 +307,10 @@ function placeDetailView(day, stop, detail) {
       <img src="./assets/places/${detail.photo}" alt="${escapeHtml(detail.alt)}" />
       <figcaption>${escapeHtml(detail.alt)}</figcaption>
     </figure>` : ""}
-    <section class="detail-section"><h2>怎麼找到這裡</h2>${wayfinding[stop.query]?`<p>${escapeHtml(wayfinding[stop.query].text)}</p><a class="map-link" href="${safeUrl(wayfinding[stop.query].source)}" target="_blank" rel="noopener">官方入口指引</a>`:'<p>先核對地點名稱與外觀，再開啟導航前往。</p>'}<button class="secondary-button" data-locate-place="${escapeHtml(stop.query)}">看位置與現場照片</button><div class="location-result" aria-live="polite"></div></section>
+    <section class="detail-section"><h2>怎麼找到這裡</h2>${wayfinding[stop.query]?`<p>${escapeHtml(wayfinding[stop.query].text)}</p><a class="map-link" href="${safeUrl(wayfinding[stop.query].source)}" target="_blank" rel="noopener noreferrer">官方入口指引</a>`:'<p>先核對地點名稱與外觀，再開啟導航前往。</p>'}<button class="secondary-button" data-locate-place="${escapeHtml(stop.query)}">看位置與現場照片</button><div class="location-result" aria-live="polite"></div></section>
     <section class="place-summary">
       <p>${escapeHtml(detail.intro)}</p>
-      ${detail.source?`<a class="map-link" href="${escapeHtml(detail.source)}" target="_blank" rel="noopener">地點資料與公告</a>`:''}
+      ${detail.source?`<a class="map-link" href="${escapeHtml(detail.source)}" target="_blank" rel="noopener noreferrer">地點資料與公告</a>`:''}
     </section>
     <section class="detail-section">
       <h2>遊覽重點</h2>
@@ -321,7 +321,7 @@ function placeDetailView(day, stop, detail) {
       <ul>${detail.picks.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
     </section>
     <div class="detail-actions">
-      <a class="primary-button" href="${placeLink(stop)}" target="_blank" rel="noopener">${icon("map")} 開啟地圖</a>
+      <a class="primary-button" href="${placeLink(stop)}" target="_blank" rel="noopener noreferrer">${icon("map")} 開啟地圖</a>
       <button class="secondary-button" data-nearby-point="${escapeHtml(stop.query)}" data-nearby-day="${day.id}">${icon("locate")} 查看附近</button>
     </div>
   </main>`;
@@ -352,7 +352,7 @@ function nearbyPage() {
       <span class="location-icon">${icon("locate")}</span>
       <div><strong>${escapeHtml(state.locationStatus)}</strong><small>${state.location ? `精確度約 ${Math.round(state.location.accuracy)} 公尺${state.locationTracking ? '・持續更新' : '・最後取得的位置'}` : "按下即時定位後，允許手機提供位置"}</small></div>
       <button data-locate>${state.locationTracking ? '停止' : '即時定位'}</button>
-    </section>${state.location ? `<a class="map-link" href="${mapsSearchUrl(`${state.location.latitude},${state.location.longitude}`)}" target="_blank" rel="noopener">確認定位位置</a>` : ''}
+    </section>${state.location ? `<a class="map-link" href="${mapsSearchUrl(`${state.location.latitude},${state.location.longitude}`)}" target="_blank" rel="noopener noreferrer">確認定位位置</a>` : ''}
     <div class="radius-picker" role="group" aria-label="附近搜尋直線範圍">${[300,500,800].map(radius=>`<button data-radius="${radius}" aria-pressed="${state.nearbyRadius === radius}">${radius} 公尺</button>`).join('')}</div>
     <p class="feature-note">搜尋中心：手機 GPS。僅顯示範圍內的直線距離；實際步行可能更遠，請先看步行導航。${problem ? `<br>${escapeHtml(problem)}` : ''}</p>` : `<div class="select-card">
       <label>選擇日期<select data-nearby-day>${days.map((day) => `<option value="${day.id}" ${day.id === state.nearbyDay ? "selected" : ""}>Day ${day.day}｜${day.title}</option>`).join("")}</select></label>
@@ -371,7 +371,7 @@ function nearbyPage() {
 
 function nearbyResultsView(problem) {
   if (state.nearbyLoading) return '<p class="feature-note" role="status">正在搜尋附近，請稍候…</p>';
-  if (state.nearbyError) return `<p class="feature-note" role="alert">${escapeHtml(state.nearbyError)}。沒有顯示範圍外的店家。</p><a class="secondary-button" href="${mapsSearchUrl(state.nearbyContext === 'day' ? `${state.nearbyCategory || 'restaurants'} near ${state.nearbyStop}` : state.nearbyCategory || 'restaurants')}" target="_blank" rel="noopener">改用 Google Maps 搜尋</a><p class="feature-note">備用搜尋不受上方 ${state.nearbyRadius} 公尺範圍限制。搜尋目前位置時，請確認地圖藍點在你身邊。</p>`;
+  if (state.nearbyError) return `<p class="feature-note" role="alert">${escapeHtml(state.nearbyError)}。沒有顯示範圍外的店家。</p><a class="secondary-button" href="${mapsSearchUrl(state.nearbyContext === 'day' ? `${state.nearbyCategory || 'restaurants'} near ${state.nearbyStop}` : state.nearbyCategory || 'restaurants')}" target="_blank" rel="noopener noreferrer">改用 Google Maps 搜尋</a><p class="feature-note">備用搜尋不受上方 ${state.nearbyRadius} 公尺範圍限制。搜尋目前位置時，請確認地圖藍點在你身邊。</p>`;
   const results = state.nearbyResults;
   if (!results) return '<p class="feature-note">點選類別後向 Google Maps 查詢附近店家、評分與營業狀態；只在搜尋時傳送位置，不儲存定位紀錄。</p>';
   if (results.context !== state.nearbyContext || (results.context === 'gps' && (problem || distanceMeters(results.center, state.location)>100)) || (results.context === 'day' && results.query !== state.nearbyStop)) return '<p class="feature-note">搜尋位置已變動或過期，請重新點選類別。</p>';
@@ -379,7 +379,7 @@ function nearbyResultsView(problem) {
   const places=sortPlaces(results.places,state.nearbySort,state.openOnly,state.cheapOnly);
   return `<section class="nearby-results"><h2>${label}・直線 ${results.radius} 公尺內</h2><p>搜尋中心：${escapeHtml(results.centerName)}</p>
     <div class="nearby-filters"><label>排序<select data-nearby-sort>${[['recommended','綜合推薦'],['distance','距離最近'],['rating','評分最高']].map(([value,label])=>`<option value="${value}" ${state.nearbySort===value?'selected':''}>${label}</option>`).join('')}</select></label><label><input type="checkbox" data-open-only ${state.openOnly?'checked':''}> 營業中</label><label><input type="checkbox" data-cheap-only ${state.cheapOnly?'checked':''}> 平價</label></div>
-    ${places.length ? places.map(place=>`<article class="nearby-place"><div><h3>${escapeHtml(place.name)}</h3><p>直線約 ${place.distance} 公尺 · ${place.rating===null?'尚無評分':`★ ${place.rating}（${place.userRatingCount} 則）`}</p><p>${place.openNow===true?'營業中':place.openNow===false?'目前休息':'營業狀態未提供'}${place.priceLevel==='PRICE_LEVEL_INEXPENSIVE'?' · 平價':''}</p><details><summary>地址與營業時間</summary><p>${escapeHtml(place.address)}</p>${place.hours.length?place.hours.map(line=>`<p>${escapeHtml(line)}</p>`).join(''):'<p>營業時間未提供，請至 Google Maps 確認。</p>'}</details>${place.attributions.map(a=>`<small><a href="${escapeHtml(safeUrl(a.providerUri))}" target="_blank" rel="noopener">${escapeHtml(a.provider)}</a></small>`).join('')}</div><a class="primary-button" href="${directionsUrl({origin:`${results.center.latitude},${results.center.longitude}`,destination:`${place.latitude},${place.longitude}`,mode:'walking'})}" target="_blank" rel="noopener">查看步行路線</a><a class="map-link" href="${escapeHtml(place.mapsUrl)}" target="_blank" rel="noopener">Google Maps 照片與詳情</a>${place.photo ? `<button class="secondary-button" data-place-photo="${escapeHtml(place.id)}">顯示店家照片</button>` : ''}<div data-photo-slot="${escapeHtml(place.id)}"></div></article>`).join('') : '<p>這個範圍及條件內暫無店家資料。可取消篩選或手動放大範圍，不會自動搜尋遠處店家。</p>'}
+    ${places.length ? places.map(place=>`<article class="nearby-place"><div><h3>${escapeHtml(place.name)}</h3><p>直線約 ${place.distance} 公尺 · ${place.rating===null?'尚無評分':`★ ${place.rating}（${place.userRatingCount} 則）`}</p><p>${place.openNow===true?'營業中':place.openNow===false?'目前休息':'營業狀態未提供'}${place.priceLevel==='PRICE_LEVEL_INEXPENSIVE'?' · 平價':''}</p><details><summary>地址與營業時間</summary><p>${escapeHtml(place.address)}</p>${place.hours.length?place.hours.map(line=>`<p>${escapeHtml(line)}</p>`).join(''):'<p>營業時間未提供，請至 Google Maps 確認。</p>'}</details>${place.attributions.map(a=>`<small><a href="${escapeHtml(safeUrl(a.providerUri))}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.provider)}</a></small>`).join('')}</div><a class="primary-button" href="${directionsUrl({origin:`${results.center.latitude},${results.center.longitude}`,destination:`${place.latitude},${place.longitude}`,mode:'walking'})}" target="_blank" rel="noopener noreferrer">查看步行路線</a><a class="map-link" href="${escapeHtml(place.mapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps 照片與詳情</a>${place.photo ? `<button class="secondary-button" data-place-photo="${escapeHtml(place.id)}">顯示店家照片</button>` : ''}<div data-photo-slot="${escapeHtml(place.id)}"></div></article>`).join('') : '<p>這個範圍及條件內暫無店家資料。可取消篩選或手動放大範圍，不會自動搜尋遠處店家。</p>'}
     <p class="google-attribution" translate="no">Google Maps</p><p class="feature-note">綜合排序考量評分、評價數、距離及營業狀態。平價篩選僅含 Google 有提供低價資訊的店家。營業資訊可能臨時變動；實際步行可能更遠，請以導航確認。</p></section>`;
 }
 let nearbyRequestId = 0;
@@ -410,7 +410,7 @@ const checkedItems = () => {
 };
 
 function railGuideView() {
-  return '<details class="skyliner-guide"><summary>鐵路交通指南</summary><p>出發前確認起訖站、轉乘與末班車。</p><a href="https://www.keisei.co.jp/" target="_blank" rel="noopener">京成電鐵官方資訊</a></details>';
+  return '<details class="skyliner-guide"><summary>鐵路交通指南</summary><p>出發前確認起訖站、轉乘與末班車。</p><a href="https://www.keisei.co.jp/" target="_blank" rel="noopener noreferrer">京成電鐵官方資訊</a></details>';
 }
 
 function checklistPage() {
@@ -475,9 +475,9 @@ function morePage() {
     ${photoCredits.length ? `<details class="credits-card">
       <summary><span>照片來源與授權</span><small>Wikimedia Commons · ${photoCredits.length} 張</small></summary>
       <p class="feature-note">照片依原作者授權使用；僅縮小與版面顯示裁切。授權條款請見各來源頁。</p>
-      <div>${photoCredits.map(([title, creator, license, url]) => `<a href="${url}" target="_blank" rel="noopener"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(creator)} · ${escapeHtml(license)}</span></a>`).join("")}</div>
+      <div>${photoCredits.map(([title, creator, license, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(creator)} · ${escapeHtml(license)}</span></a>`).join("")}</div>
     </details>` : ''}
-    <p class="feature-note"><a href="/privacy" target="_blank" rel="noopener">隱私政策</a> · <a href="/terms" target="_blank" rel="noopener">使用條款</a></p><section class="version-card"><span>Routebook</span><strong>手機測試版 0.8</strong><small>行程與清單登入後共用 · 地圖需網路</small></section>
+    <p class="feature-note"><a href="/privacy" target="_blank" rel="noopener noreferrer">隱私政策</a> · <a href="/terms" target="_blank" rel="noopener noreferrer">使用條款</a></p><section class="version-card"><span>Routebook</span><strong>手機測試版 0.8</strong><small>行程與清單登入後共用 · 地圖需網路</small></section>
   </main>`;
 }
 
@@ -488,7 +488,7 @@ function borderView() {
     <button class="secondary-button" data-border-large>${state.borderLarge?'一般大小':'放大出示'}</button>
     <article class="customs-message" lang="${state.borderLanguage==='zh'?'zh-Hant':state.borderLanguage}">${escapeHtml(customsMessages[state.borderLanguage])}</article>
     `:`<p class="border-reminder">依當地海關與商店公告確認辦理方式。</p><ol class="refund-steps">${refundSteps.map(([title,text])=>`<li><h2>${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p></li>`).join('')}</ol>
-    <details class="credits-card"><summary>官方資料</summary>${borderSources.map(([name,url])=>`<p><a href="${url}" target="_blank" rel="noopener">${escapeHtml(name)}</a></p>`).join('')}</details>`}</main>`;
+    <details class="credits-card"><summary>官方資料</summary>${borderSources.map(([name,url])=>`<p><a href="${url}" target="_blank" rel="noopener noreferrer">${escapeHtml(name)}</a></p>`).join('')}</details>`}</main>`;
 }
 
 function bottomNav() {
@@ -599,7 +599,7 @@ app.addEventListener("click", (event) => {
     const place=state.nearbyResults?.places.find(p=>p.id===photoButton.dataset.placePhoto);
     if(!place?.photo)return;
     const slot=photoButton.parentElement.querySelector('[data-photo-slot]');
-    slot.innerHTML=`<figure class="nearby-photo"><img src="/api/place-photo?name=${encodeURIComponent(place.photo.name)}" alt="${escapeHtml(place.name)}的店家照片" /><figcaption>${(place.photo.authorAttributions||[]).map(a=>`<a href="${escapeHtml(safeUrl(a.uri))}" target="_blank" rel="noopener">${escapeHtml(a.displayName||'照片作者')}</a>`).join(' · ')} · <a href="${escapeHtml(safeUrl(place.photo.googleMapsUri||place.mapsUrl))}" target="_blank" rel="noopener">Google Maps 原始照片</a></figcaption></figure>`;
+    slot.innerHTML=`<figure class="nearby-photo"><img src="/api/place-photo?name=${encodeURIComponent(place.photo.name)}" alt="${escapeHtml(place.name)}的店家照片" /><figcaption>${(place.photo.authorAttributions||[]).map(a=>`<a href="${escapeHtml(safeUrl(a.uri))}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.displayName||'照片作者')}</a>`).join(' · ')} · <a href="${escapeHtml(safeUrl(place.photo.googleMapsUri||place.mapsUrl))}" target="_blank" rel="noopener noreferrer">Google Maps 原始照片</a></figcaption></figure>`;
     slot.querySelector('img').onerror=()=>{slot.innerHTML='<p role="status">照片暫時無法載入或已達本月額度，請至 Google Maps 查看。</p>';};
     photoButton.remove();return;
   }

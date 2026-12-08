@@ -28,6 +28,7 @@ try {
  const session=await response.json();
  assert.equal(response.status,200,JSON.stringify(session));
  assert.match(response.headers.get('Set-Cookie'),/HttpOnly; Secure; SameSite=Strict/);
+ assert.ok(!Object.hasOwn(session,'token'),'登入回應的 JSON 不應含有憑證');
  const cookieSession=await (await mf.dispatchFetch('http://localhost/api/session',{headers:{Cookie:response.headers.get('Set-Cookie').split(';')[0]}})).json();
  assert.equal(cookieSession.user.id,session.user.id,'只有 Cookie 也能恢復目前使用者');
  assert.ok(!cookieSession.token,'恢復端點不需暴露 HttpOnly token');
@@ -35,8 +36,8 @@ try {
  const secondSession=await secondResponse.json();
  assert.equal(secondResponse.status,200);
  assert.notEqual(secondSession.user.id,session.user.id,'同行者使用自己的 PIN');
- const secondHeaders={Authorization:'Bearer '+secondSession.token,'Content-Type':'application/json'};
- const headers={Authorization:'Bearer '+session.token,'Content-Type':'application/json'};
+ const secondHeaders={Cookie:secondResponse.headers.get('Set-Cookie').split(';')[0],'Content-Type':'application/json'};
+ const headers={Cookie:response.headers.get('Set-Cookie').split(';')[0],'Content-Type':'application/json'};
  assert.equal((await post('/api/nearby',{category:'restaurants',radius:500,latitude:35.71,longitude:139.77})).status,401);
  assert.equal((await post('/api/nearby',{category:'restaurants',radius:500,latitude:35.71,longitude:139.77},headers)).status,503);
  const {reserveUsage}=await import('../backend/src/places.js');

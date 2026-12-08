@@ -37,7 +37,7 @@ npm run build
 - 多裝置同步需要自己的 Cloudflare Worker 與 D1。將 `cloudflare.example.ts` 複製為 `cloudflare.config.ts`，填入自己的帳戶 ID、D1 ID 與 Worker 名稱。依序在自己的 D1 執行 `backend/migrations/0001_initial.sql` 至 `0003_places_usage.sql`。
 - 設定 Worker 的 `SETUP_KEY` secret。附近搜尋、地點解析和照片需要已啟用 Google Places API 的 `GOOGLE_PLACES_API_KEY`。只使用同步功能時，可從自己的部署設定移除 Google secret 宣告。
 - 登入自己的 Cloudflare CLI 後，執行 `npm run deploy:check` 檢查產物，再以 `npx cf deploy --prebuilt` 部署。第一次以 HTTPS 對自己的 Worker 發送 `POST /api/setup`，在 `X-Setup-Key` 標頭傳入初始化密鑰。JSON 內的 `users` 陣列須包含兩組 `name` 和各自不同的 4–8 位數字字串 `pin`。初始化後可撤除初始化密鑰。
-- 同步會將行程修改與清單送到自己的 D1。使用附近搜尋時，相關座標或地點查詢會傳給 Google Places。公開 fork 請保留虛構資料，真實行程可在 App 內編輯。
+- 同步會將行程修改與清單送到自己的 D1。執行附近搜尋或地點查詢時，相關座標或地點名稱會傳給 Google Places。行程和待同步修改也會留在瀏覽器供離線使用。共用裝置若要移除這些資料，請先同步未上傳的修改，再登出並清除該網站的瀏覽器資料。公開 fork 請保留虛構資料。
 
 ## 授權
 
